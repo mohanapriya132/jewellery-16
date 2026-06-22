@@ -2,20 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import StarRating from "../components/StarRating";
 import { products, badgeColor } from "../data/products";
-
-/* ─── Helpers ────────────────────────────────────────────────────────── */
-function StarRating({ rating, size = "w-4 h-4" }) {
-  return (
-    <div className="flex items-center gap-0.5">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <svg key={i} className={`${size} ${i < rating ? "fill-gold text-gold" : "fill-none text-gold/25"}`} viewBox="0 0 24 24">
-          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
+import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
 
 function useInView(threshold = 0.1) {
   const ref = useRef(null);
@@ -206,14 +196,18 @@ export default function ProductDetail() {
   const product = products.find(p => p.id === Number(id));
   const [selectedSize, setSelectedSize] = useState(null);
   const [qty, setQty] = useState(1);
-  const [wishlisted, setWishlisted] = useState(false);
   const [added, setAdded] = useState(false);
   const [reviewsRef, reviewsInView] = useInView(0.1);
   const [relatedRef, relatedInView] = useInView(0.1);
+  const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
 
+  const wishlisted = product ? isInWishlist(product.id) : false;
   const related = products.filter(p => p.id !== product?.id && p.tag === product?.tag).slice(0, 4);
 
   const handleAddToCart = () => {
+    if (!product) return;
+    addToCart(product, qty, selectedSize);
     setAdded(true);
     setTimeout(() => setAdded(false), 2500);
   };
@@ -400,10 +394,11 @@ export default function ProductDetail() {
                 )}
               </button>
               <button
-                onClick={() => setWishlisted(w => !w)}
+                onClick={() => toggleWishlist(product.id)}
                 className={`w-14 h-14 border flex items-center justify-center transition-all duration-300 ${
                   wishlisted ? "border-gold bg-gold/10 text-gold" : "border-obsidian/20 text-obsidian/40 hover:border-gold/50 hover:text-gold"
                 }`}
+                aria-label={wishlisted ? "Remove from wishlist" : "Add to wishlist"}
               >
                 <svg className={`w-5 h-5 transition-all ${wishlisted ? "fill-gold" : "fill-none"}`} stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
