@@ -1,16 +1,31 @@
 import { useState, useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 
-const navLinks = ["Collections", "Rings", "Necklaces", "Earrings", "Bracelets", "About"];
+// Map of link label → route (null = plain anchor)
+const navLinks = [
+  { label: "Collections", to: "/collections/wedding" },
+  { label: "Rings",       to: null },
+  { label: "Necklaces",   to: null },
+  { label: "Earrings",    to: null },
+  { label: "Bracelets",   to: null },
+  { label: "Contact",     to: "/contact" },
+];
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener("scroll", onScroll);
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+
+  const isActive = (to) => to && location.pathname === to;
 
   return (
     <nav
@@ -20,22 +35,40 @@ export default function Navbar() {
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         {/* Logo */}
-        <div className="flex flex-col leading-none">
+        <Link to="/" className="flex flex-col leading-none">
           <span className="font-display text-2xl font-light tracking-widest2 text-gold-light">AURELIA</span>
           <span className="text-[9px] tracking-widest3 text-champagne uppercase font-body font-light">Fine Jewellery</span>
-        </div>
+        </Link>
 
         {/* Desktop Nav */}
         <ul className="hidden lg:flex items-center gap-8">
-          {navLinks.map((link) => (
-            <li key={link}>
-              <a
-                href="#"
-                className="text-xs tracking-widest uppercase font-body text-champagne/80 hover:text-gold-light transition-colors duration-300 relative group"
-              >
-                {link}
-                <span className="absolute -bottom-1 left-0 w-0 h-px bg-gold group-hover:w-full transition-all duration-300" />
-              </a>
+          {navLinks.map(({ label, to }) => (
+            <li key={label}>
+              {to ? (
+                <Link
+                  to={to}
+                  className={`text-xs tracking-widest uppercase font-body transition-colors duration-300 relative group ${
+                    isActive(to)
+                      ? "text-gold-light"
+                      : "text-champagne/80 hover:text-gold-light"
+                  }`}
+                >
+                  {label}
+                  <span
+                    className={`absolute -bottom-1 left-0 h-px bg-gold transition-all duration-300 ${
+                      isActive(to) ? "w-full" : "w-0 group-hover:w-full"
+                    }`}
+                  />
+                </Link>
+              ) : (
+                <a
+                  href="#"
+                  className="text-xs tracking-widest uppercase font-body text-champagne/80 hover:text-gold-light transition-colors duration-300 relative group"
+                >
+                  {label}
+                  <span className="absolute -bottom-1 left-0 w-0 h-px bg-gold group-hover:w-full transition-all duration-300" />
+                </a>
+              )}
             </li>
           ))}
         </ul>
@@ -77,18 +110,34 @@ export default function Navbar() {
       </div>
 
       {/* Mobile Menu */}
-      {menuOpen && (
-        <div className="lg:hidden bg-obsidian/98 px-6 py-6 mt-2 border-t border-gold/20">
-          {navLinks.map((link) => (
-            <a key={link} href="#" className="block py-3 text-sm tracking-widest uppercase text-champagne/80 hover:text-gold-light border-b border-gold/10 transition-colors">
-              {link}
-            </a>
+      <div className={`lg:hidden overflow-hidden transition-all duration-400 ${menuOpen ? "max-h-screen" : "max-h-0"}`}>
+        <div className="bg-obsidian/98 px-6 py-6 border-t border-gold/20">
+          {navLinks.map(({ label, to }) => (
+            to ? (
+              <Link
+                key={label}
+                to={to}
+                className={`block py-3 text-sm tracking-widest uppercase border-b border-gold/10 transition-colors ${
+                  isActive(to) ? "text-gold-light" : "text-champagne/80 hover:text-gold-light"
+                }`}
+              >
+                {label}
+              </Link>
+            ) : (
+              <a
+                key={label}
+                href="#"
+                className="block py-3 text-sm tracking-widest uppercase text-champagne/80 hover:text-gold-light border-b border-gold/10 transition-colors"
+              >
+                {label}
+              </a>
+            )
           ))}
           <button className="mt-4 w-full border border-gold/50 text-gold-light text-xs tracking-widest uppercase py-3 hover:bg-gold hover:text-obsidian transition-all duration-300">
             Sign In
           </button>
         </div>
-      )}
+      </div>
     </nav>
   );
 }
