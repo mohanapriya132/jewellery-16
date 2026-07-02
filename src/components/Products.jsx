@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { products } from "../data/products";
+import { useSupabaseProducts } from "../hooks/useSupabaseProducts";
 import ProductCard from "./ProductCard";
 
 const filters = ["All", "Rings", "Necklaces", "Earrings", "Bracelets"];
 
 export default function Products() {
   const [active, setActive] = useState("All");
-  const filtered = active === "All" ? products : products.filter((p) => p.tag === active);
+  const { products, loading } = useSupabaseProducts();
+
+  const filtered =
+    active === "All" ? products : products.filter((p) => p.tag === active);
 
   return (
     <section className="bg-mist py-24 px-6">
@@ -34,11 +37,19 @@ export default function Products() {
           ))}
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 lg:gap-6">
-          {filtered.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
+        {loading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 lg:gap-6">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="bg-white/60 animate-pulse" style={{ aspectRatio: "3/4" }} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 lg:gap-6">
+            {filtered.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
 
         <div className="text-center mt-12">
           <Link

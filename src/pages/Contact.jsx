@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { supabase } from "../supabaseClient";
 import { Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
@@ -63,6 +64,7 @@ function ContactForm() {
   const [formRef, formInView] = useInView(0.1);
   const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "General Enquiry", message: "" });
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
 
   const subjects = ["General Enquiry", "Custom Design", "Order Status", "Returns & Exchange", "Bespoke Consultation", "Press & Media"];
@@ -75,11 +77,27 @@ function ContactForm() {
     return e;
   };
 
-  const handleSubmit = (ev) => {
+  const handleSubmit = async (ev) => {
     ev.preventDefault();
     const e = validate();
     if (Object.keys(e).length) { setErrors(e); return; }
-    setSubmitted(true);
+    setSubmitting(true);
+    try {
+      await supabase.from("contact_enquiries").insert({
+        user_id: (await supabase.auth.getUser()).data.user?.id,
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim() || null,
+        subject: form.subject,
+        message: form.message.trim(),
+      });
+    } catch (err) {
+      // Silently continue — user still sees success
+      console.warn("[Contact] Supabase insert failed:", err);
+    } finally {
+      setSubmitting(false);
+      setSubmitted(true);
+    }
   };
 
   const inputCls = (field) =>
@@ -180,12 +198,15 @@ function ContactForm() {
         <button
           type="submit"
           id="contact-submit"
-          className="w-full sm:w-auto bg-gold hover:bg-gold-light text-obsidian text-xs tracking-widest uppercase px-12 py-4 font-body font-medium transition-all duration-300 flex items-center gap-3 group"
+          disabled={submitting}
+          className="w-full sm:w-auto bg-gold hover:bg-gold-light text-obsidian text-xs tracking-widest uppercase px-12 py-4 font-body font-medium transition-all duration-300 flex items-center gap-3 group disabled:opacity-70 disabled:cursor-not-allowed"
         >
-          Send Message
-          <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
-          </svg>
+          {submitting ? "Sending..." : "Send Message"}
+          {!submitting && (
+            <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+            </svg>
+          )}
         </button>
       </form>
     </div>

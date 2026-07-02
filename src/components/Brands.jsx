@@ -1,10 +1,13 @@
-const brands = [
-  { name: "Tiffany & Co.", sub: "Est. 1837" },
-  { name: "Cartier", sub: "Est. 1847" },
-  { name: "Van Cleef", sub: "Est. 1906" },
-  { name: "Bulgari", sub: "Est. 1884" },
-  { name: "Harry Winston", sub: "Est. 1932" },
-  { name: "Graff", sub: "Est. 1960" },
+import { useSupabaseData } from "../hooks/useSupabaseData";
+
+/* ─── Hardcoded fallbacks ───────────────────────────────────── */
+const hardcodedBrands = [
+  { name: "Tiffany & Co.", est: "Est. 1837" },
+  { name: "Cartier", est: "Est. 1847" },
+  { name: "Van Cleef", est: "Est. 1906" },
+  { name: "Bulgari", est: "Est. 1884" },
+  { name: "Harry Winston", est: "Est. 1932" },
+  { name: "Graff", est: "Est. 1960" },
 ];
 
 const certifications = [
@@ -15,6 +18,10 @@ const certifications = [
 ];
 
 export default function Brands() {
+  const { data: brands } = useSupabaseData("brands", hardcodedBrands, {
+    orderBy: { column: "sort_order", ascending: true },
+  });
+
   return (
     <section className="bg-ivory py-24 px-6">
       <div className="max-w-7xl mx-auto">
@@ -29,12 +36,12 @@ export default function Brands() {
         <div className="border-y border-obsidian/10 py-8 overflow-hidden mb-20">
           <div className="flex gap-16 items-center justify-center flex-wrap">
             {brands.map((b) => (
-              <div key={b.name} className="text-center group cursor-pointer">
+              <div key={b.name || b.id} className="text-center group cursor-pointer">
                 <div className="font-display text-xl md:text-2xl font-light text-obsidian/30 group-hover:text-obsidian transition-colors duration-300 whitespace-nowrap">
                   {b.name}
                 </div>
                 <div className="text-[8px] tracking-widest uppercase text-gold/50 group-hover:text-gold font-body transition-colors duration-300">
-                  {b.sub}
+                  {b.est}
                 </div>
               </div>
             ))}

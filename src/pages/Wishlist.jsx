@@ -1,19 +1,22 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
-import { products } from "../data/products";
+import { useSupabaseProducts } from "../hooks/useSupabaseProducts";
 
 export default function Wishlist() {
+  const navigate = useNavigate();
   const { wishlist, removeFromWishlist } = useWishlist();
   const { addToCart } = useCart();
+  const { products } = useSupabaseProducts();
 
   const wishlistProducts = products.filter((p) => wishlist.includes(p.id));
 
   const handleMoveToCart = (product) => {
     addToCart(product, 1);
     removeFromWishlist(product.id);
+    navigate('/cart');
   };
 
   return (

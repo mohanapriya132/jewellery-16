@@ -3,7 +3,8 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import StarRating from "../components/StarRating";
-import { products, badgeColor } from "../data/products";
+import { products as hardcodedProducts, badgeColor } from "../data/products";
+import { useSupabaseProduct, useSupabaseProducts } from "../hooks/useSupabaseProducts";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 
@@ -193,7 +194,9 @@ function RelatedCard({ product }) {
 /* ─── Page ──────────────────────────────────────────────────────────── */
 export default function ProductDetail() {
   const { id } = useParams();
-  const product = products.find(p => p.id === Number(id));
+  const navigate = useNavigate();
+  const { product, loading: productLoading } = useSupabaseProduct(id);
+  const { products } = useSupabaseProducts();
   const [selectedSize, setSelectedSize] = useState(null);
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
@@ -208,8 +211,7 @@ export default function ProductDetail() {
   const handleAddToCart = () => {
     if (!product) return;
     addToCart(product, qty, selectedSize);
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2500);
+    navigate('/cart');
   };
 
   useEffect(() => {

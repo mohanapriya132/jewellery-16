@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import SearchBar from "./SearchBar";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
+import { supabase } from "../supabaseClient";
 
 const navLinks = [
   { label: "Collections", to: "/collections/wedding" },
@@ -17,7 +18,26 @@ const navLinks = [
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
   const location = useLocation();
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setDropdownOpen(false);
+  };
   const { cartCount } = useCart();
   const { wishlistCount } = useWishlist();
 
@@ -92,9 +112,48 @@ export default function Navbar() {
             )}
           </Link>
 
+          {user ? (
+            <div className="relative">
+              <button
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+                className="flex items-center gap-2 text-champagne/80 hover:text-gold-light transition-colors text-xs tracking-widest uppercase font-body"
+              >
+                {user.user_metadata?.name || "User"}
+                <svg className={`w-3 h-3 transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+              </button>
+              
+              {dropdownOpen && (
+                <div className="absolute right-0 mt-4 w-40 bg-obsidian-light border border-gold/20 shadow-xl rounded-sm py-2">
+                  <Link
+                    to="/profile"
+                    className="block px-4 py-2 text-xs tracking-widest uppercase text-champagne/80 hover:text-gold hover:bg-obsidian transition-colors"
+                    onClick={() => setDropdownOpen(false)}
+                  >
+                    Profile
+                  </Link>
+                  <button
+                    onClick={handleLogout}
+                    className="block w-full text-left px-4 py-2 text-xs tracking-widest uppercase text-red-400 hover:text-red-300 hover:bg-obsidian transition-colors"
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <Link to="/login" className="text-xs tracking-widest uppercase text-champagne/80 hover:text-gold-light transition-colors font-body">
+                Login
+              </Link>
+              <Link to="/signup" className="border border-gold/50 text-gold-light text-xs tracking-widest uppercase px-4 py-2 hover:bg-gold hover:text-obsidian transition-all duration-300 font-body">
+                Sign Up
+              </Link>
+            </div>
+          )}
+
           <Link
             to="/admin/login"
-            className="border border-gold/50 text-gold-light text-xs tracking-widest uppercase px-5 py-2 hover:bg-gold hover:text-obsidian transition-all duration-300 font-body"
+            className="hidden xl:block border border-gold/50 text-gold-light text-xs tracking-widest uppercase px-4 py-2 hover:bg-gold hover:text-obsidian transition-all duration-300 font-body"
           >
             Admin
           </Link>
@@ -131,6 +190,30 @@ export default function Navbar() {
               Cart {cartCount > 0 && `(${cartCount})`}
             </Link>
           </div>
+          
+          {user ? (
+            <div className="py-4 border-b border-gold/10 flex flex-col gap-3">
+              <span className="text-sm tracking-widest uppercase text-gold-light">
+                {user.user_metadata?.name || "User"}
+              </span>
+              <Link to="/profile" className="text-sm tracking-widest uppercase text-champagne/80 hover:text-gold-light" onClick={() => setMenuOpen(false)}>
+                Profile
+              </Link>
+              <button onClick={() => { handleLogout(); setMenuOpen(false); }} className="text-left text-sm tracking-widest uppercase text-red-400 hover:text-red-300">
+                Logout
+              </button>
+            </div>
+          ) : (
+            <div className="py-4 border-b border-gold/10 flex flex-col gap-3">
+              <Link to="/login" className="text-sm tracking-widest uppercase text-champagne/80 hover:text-gold-light" onClick={() => setMenuOpen(false)}>
+                Login
+              </Link>
+              <Link to="/signup" className="text-sm tracking-widest uppercase text-champagne/80 hover:text-gold-light" onClick={() => setMenuOpen(false)}>
+                Sign Up
+              </Link>
+            </div>
+          )}
+
           <Link
             to="/admin/login"
             className="mt-4 block w-full text-center border border-gold/50 text-gold-light text-xs tracking-widest uppercase py-3 hover:bg-gold hover:text-obsidian transition-all duration-300"

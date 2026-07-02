@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import ProductCard from "../components/ProductCard";
-import { products } from "../data/products";
+import { useSupabaseProducts } from "../hooks/useSupabaseProducts";
 
 const categories = ["All", "Rings", "Necklaces", "Earrings", "Bracelets"];
 
@@ -15,6 +15,8 @@ export default function Search() {
   const [category, setCategory] = useState(
     categories.includes(initialCategory) ? initialCategory : "All"
   );
+
+  const { products, loading } = useSupabaseProducts();
 
   useEffect(() => {
     setQuery(initialQuery);
@@ -32,7 +34,7 @@ export default function Search() {
         .toLowerCase();
       return matchesCategory && searchable.includes(q);
     });
-  }, [query, category]);
+  }, [query, category, products]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -97,12 +99,24 @@ export default function Search() {
           </div>
 
           <p className="text-center text-sm font-body text-obsidian/50 mb-8">
-            {filteredProducts.length} {filteredProducts.length === 1 ? "result" : "results"}
-            {query.trim() && <> for &ldquo;{query.trim()}&rdquo;</>}
-            {category !== "All" && <> in {category}</>}
+            {loading ? (
+              <span className="animate-pulse">Loading products...</span>
+            ) : (
+              <>
+                {filteredProducts.length} {filteredProducts.length === 1 ? "result" : "results"}
+                {query.trim() && <> for &ldquo;{query.trim()}&rdquo;</>}
+                {category !== "All" && <> in {category}</>}
+              </>
+            )}
           </p>
 
-          {filteredProducts.length === 0 ? (
+          {loading ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 lg:gap-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="bg-white/60 animate-pulse" style={{ aspectRatio: "3/4" }} />
+              ))}
+            </div>
+          ) : filteredProducts.length === 0 ? (
             <div className="text-center py-16">
               <p className="font-display text-2xl font-light text-obsidian mb-3">No products found</p>
               <p className="font-body text-sm text-obsidian/50">Try adjusting your search or category filter.</p>

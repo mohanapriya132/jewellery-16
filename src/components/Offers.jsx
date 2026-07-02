@@ -1,7 +1,19 @@
 import { useState, useEffect } from "react";
+import { useSupabaseData } from "../hooks/useSupabaseData";
+
+/* ─── Hardcoded fallback offers ─────────────────────────────── */
+const hardcodedOffers = [
+  { title: "Solitaire Rings", discount_text: "25% OFF", image_url: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=400&auto=format&fit=crop&q=80" },
+  { title: "Diamond Drops", discount_text: "30% OFF", image_url: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=400&auto=format&fit=crop&q=80" },
+  { title: "Eternity Bands", discount_text: "20% OFF", image_url: "https://images.unsplash.com/photo-1573408301185-9519f94816b5?w=400&auto=format&fit=crop&q=80" },
+  { title: "Tennis Bracelets", discount_text: "15% OFF", image_url: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=400&auto=format&fit=crop&q=80" },
+];
 
 export default function Offers() {
   const [timeLeft, setTimeLeft] = useState({ h: 11, m: 47, s: 23 });
+  const { data: offers } = useSupabaseData("offers", hardcodedOffers, {
+    orderBy: { column: "sort_order", ascending: true },
+  });
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -69,17 +81,12 @@ export default function Offers() {
 
           {/* Right — Offer cards */}
           <div className="grid grid-cols-2 gap-4">
-            {[
-              { title: "Solitaire Rings", off: "25% OFF", img: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=400&auto=format&fit=crop&q=80" },
-              { title: "Diamond Drops", off: "30% OFF", img: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?w=400&auto=format&fit=crop&q=80" },
-              { title: "Eternity Bands", off: "20% OFF", img: "https://images.unsplash.com/photo-1573408301185-9519f94816b5?w=400&auto=format&fit=crop&q=80" },
-              { title: "Tennis Bracelets", off: "15% OFF", img: "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=400&auto=format&fit=crop&q=80" },
-            ].map((c) => (
-              <div key={c.title} className="group relative overflow-hidden cursor-pointer" style={{ aspectRatio: "1" }}>
-                <img src={c.img} alt={c.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+            {offers.slice(0, 4).map((c) => (
+              <div key={c.title || c.id} className="group relative overflow-hidden cursor-pointer" style={{ aspectRatio: "1" }}>
+                <img src={c.image_url || c.img} alt={c.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
                 <div className="absolute inset-0 bg-gradient-to-t from-obsidian/80 to-obsidian/20" />
                 <div className="absolute bottom-3 left-3 right-3">
-                  <div className="text-gold text-xs font-body tracking-widest font-medium">{c.off}</div>
+                  <div className="text-gold text-xs font-body tracking-widest font-medium">{c.discount_text || c.off}</div>
                   <div className="font-display text-base text-ivory font-light">{c.title}</div>
                 </div>
               </div>

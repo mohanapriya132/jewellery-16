@@ -1,10 +1,11 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { badgeColor } from "../data/products";
 import StarRating from "./StarRating";
 import { useWishlist } from "../context/WishlistContext";
 import { useCart } from "../context/CartContext";
 
 export default function ProductCard({ product, showActions = true }) {
+  const navigate = useNavigate();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { addToCart } = useCart();
   const wishlisted = isInWishlist(product.id);
@@ -71,7 +72,11 @@ export default function ProductCard({ product, showActions = true }) {
         </div>
         {showActions && (
           <button
-            onClick={() => addToCart(product, 1)}
+            onClick={(e) => {
+              e.preventDefault();
+              addToCart(product, 1);
+              navigate('/cart');
+            }}
             className="mt-3 w-full border border-obsidian/20 text-[10px] tracking-widest uppercase py-2.5 font-body text-obsidian/70 hover:bg-obsidian hover:text-gold hover:border-obsidian transition-all duration-300"
           >
             Add to Bag
