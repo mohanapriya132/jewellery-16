@@ -4,19 +4,41 @@ import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { useCart } from "../context/CartContext";
 import { formatPrice } from "../utils/formatPrice";
+import { initiateRazorpayPayment } from "../services/paymentService";
 
 /* ── Checkout Modal ──────────────────────────────────────────────────── */
 function CheckoutModal({ onClose, cartItems, cartTotal }) {
   const [step, setStep] = useState(1); // 1 = form, 2 = success
+  const [isProcessing, setIsProcessing] = useState(false);
   const [form, setForm] = useState({
     name: "", email: "", phone: "", address: "", city: "", pincode: "", payment: "card",
   });
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setStep(2);
+    
+    if (form.payment === "cod") {
+      setStep(2);
+      return;
+    }
+
+    // Online payment using Razorpay
+    setIsProcessing(true);
+    
+    await initiateRazorpayPayment(
+      { amount: grandTotal },
+      { name: form.name, email: form.email, contact: form.phone },
+      (successData) => {
+        setIsProcessing(false);
+        setStep(2); // Show success screen
+      },
+      (error) => {
+        setIsProcessing(false);
+        // Error handling is already done in the service via alerts
+      }
+    );
   };
 
   const shipping = cartTotal >= 100000 ? 0 : 999;
@@ -169,9 +191,10 @@ function CheckoutModal({ onClose, cartItems, cartTotal }) {
 
             <button
               type="submit"
-              className="w-full bg-obsidian text-gold text-xs tracking-widest uppercase py-4 font-body hover:bg-gold hover:text-obsidian transition-all duration-300"
+              disabled={isProcessing}
+              className="w-full bg-obsidian text-gold text-xs tracking-widest uppercase py-4 font-body hover:bg-gold hover:text-obsidian transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Place Order · {formatPrice(grandTotal)}
+              {isProcessing ? "Processing..." : `Place Order · ${formatPrice(grandTotal)}`}
             </button>
           </form>
         ) : (
