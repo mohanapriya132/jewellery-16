@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient'
 import './index.css'
 import { Routes, Route } from 'react-router-dom'
 import Navbar from './components/Navbar'
+import ApiTest from './components/ApiTest'
 import Hero from './components/Hero'
 import Categories from './components/Categories'
 import Products from './components/Products'
@@ -42,6 +43,7 @@ function HomePage() {
       <Reviews />
       <Brands />
       <Footer />
+      <ApiTest />
     </div>
   )
 }
